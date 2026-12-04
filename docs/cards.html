@@ -425,8 +425,10 @@
   let sheetTimer = null;
   function scheduleSheets() { clearTimeout(sheetTimer); sheetTimer = setTimeout(renderSheets, 400); }
   function renderSheets() {
-    // Text on the QR side: a title above the code (the word "Reloaded" in pink), an edition line below.
-    const topHtml = esc(opts.frontTop || '').replace(/Reloaded$/, '<span>Reloaded</span>');
+    // Text on the QR side: a title above the code ("Reloaded" letter by letter in the ring colours), an edition line below.
+    const ringCols = ['#ff2e88', '#0fb5d4', '#eab308'];
+    const topHtml = esc(opts.frontTop || '').replace(/Reloaded$/, w =>
+      [...w].map((ch, i) => `<span style="color:${ringCols[i % 3]}">${ch}</span>`).join(''));
     const frontLabels = (opts.frontTop ? `<div class="label top">${topHtml}</div>` : '') +
       (opts.frontBottom ? `<div class="label bottom">${esc(opts.frontBottom)}</div>` : '');
     const list = toPrint();
