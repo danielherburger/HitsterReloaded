@@ -50,34 +50,30 @@
     outline: .2mm dashed #bbb; outline-offset: -.1mm;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
-  .front {
-    background:
-      radial-gradient(circle at 50% 50%, transparent 0 52.4%, #facc15 52.6% 53.6%, transparent 53.8%),
-      radial-gradient(circle at 50% 50%, transparent 0 59.3%, #22d3ee 59.5% 60.5%, transparent 60.7%),
-      radial-gradient(circle at 50% 50%, transparent 0 66.2%, #ff2e88 66.4% 67.4%, transparent 67.6%),
-      #0e0e12;
-  }
+  /* Ink-saving print design: white cards, only the important parts bold. */
+  .front { background: #fff; }
   .front .qr {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: 50%; aspect-ratio: 1; background: #fff; border-radius: 7%; padding: 3%;
+    width: 56%; aspect-ratio: 1;
   }
   .front .qr svg { width: 100%; height: 100%; display: block; }
   .front .label {
-    position: absolute; left: 22%; right: 22%; bottom: 14.5%; text-align: center; color: #fff; font-family: var(--font);
-    font-weight: 800; font-size: calc(var(--s) * .045); line-height: 1.1;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    position: absolute; left: 6%; right: 6%; text-align: center; font-family: var(--font);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1;
   }
-  .front .label.top { bottom: auto; top: 14.5%; }
-  .front .dot { display: none; }
+  .front .label.top { top: 7%; font-weight: 900; font-size: calc(var(--s) * .085); letter-spacing: -.02em; color: #0e0e12; }
+  .front .label.top span { color: #ff2e88; }
+  .front .label.bottom { bottom: 7.5%; font-weight: 500; font-size: calc(var(--s) * .06); color: #555; letter-spacing: .04em; }
   .back {
-    font-family: var(--font); color: #0e0e12;
+    background: #fff; font-family: var(--font); color: #0e0e12;
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    padding: 9% 7%; text-align: center;
+    padding: 11% 7% 9%; text-align: center;
   }
-  .back .artist { font-weight: 700; font-size: calc(var(--s) * .075); line-height: 1.15;
+  .back .bar { position: absolute; left: 0; right: 0; top: 0; height: 3.5%; }
+  .back .artist { font-weight: 500; font-size: calc(var(--s) * .07); line-height: 1.15; color: #444;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .back .year { font-weight: 900; font-size: calc(var(--s) * .27); line-height: 1; letter-spacing: -.02em; }
-  .back .title { font-style: italic; font-size: calc(var(--s) * .07); line-height: 1.15;
+  .back .title { font-weight: 700; font-size: calc(var(--s) * .07); line-height: 1.15;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
   @media print {
@@ -157,7 +153,8 @@
       <label><input type="radio" name="which" value="all"> <span>All cards <b id="nAll"></b></span></label>
     </div>
     <div class="opts">
-      <div><label for="frontText">Text on the QR side (first word above the code, the rest below)</label><input id="frontText" placeholder="z. B. Hitster Reloaded" maxlength="40"></div>
+      <div><label for="frontTop">Text above the QR code</label><input id="frontTop" placeholder="HitsterReloaded" maxlength="30"></div>
+      <div><label for="frontBottom">Text below the QR code</label><input id="frontBottom" placeholder="Louis Edition" maxlength="30"></div>
       <div><label for="size">Card size</label>
         <select id="size"><option value="55">55 mm (15 per page)</option><option value="60">60 mm (12 per page)</option><option value="65">65 mm (12 per page)</option></select></div>
       <div><label for="flip">Duplex printing flips on</label>
@@ -201,7 +198,7 @@
 
   // Song: { id, title, artist, year, check, printed, gone, pl }
   let songs = store.get('cards_songs', []);
-  const opts = Object.assign({ frontText: '', size: '60', flip: 'long', base: SP.redirectUri(), which: 'new',
+  const opts = Object.assign({ frontTop: 'HitsterReloaded', frontBottom: 'Louis Edition', size: '60', flip: 'long', base: SP.redirectUri(), which: 'new',
     playlist: '', playlistId: '', playlistName: '', synced: 0 }, store.get('cards_opts', {}));
   let filter = 'all';
   let lastPrinted = [];
@@ -415,12 +412,10 @@
   let sheetTimer = null;
   function scheduleSheets() { clearTimeout(sheetTimer); sheetTimer = setTimeout(renderSheets, 400); }
   function renderSheets() {
-    // Text on the QR side: first word above the QR code, the rest below it.
-    const words = (opts.frontText || '').trim().split(/\s+/).filter(Boolean);
-    const topText = words.length > 1 ? words[0] : '';
-    const bottomText = words.length > 1 ? words.slice(1).join(' ') : words.join(' ');
-    const frontLabels = (topText ? `<div class="label top">${esc(topText)}</div>` : '') +
-      (bottomText ? `<div class="label">${esc(bottomText)}</div>` : '');
+    // Text on the QR side: a title above the code (the word "Reloaded" in pink), an edition line below.
+    const topHtml = esc(opts.frontTop || '').replace(/Reloaded$/, '<span>Reloaded</span>');
+    const frontLabels = (opts.frontTop ? `<div class="label top">${topHtml}</div>` : '') +
+      (opts.frontBottom ? `<div class="label bottom">${esc(opts.frontBottom)}</div>` : '');
     const list = toPrint();
     const size = Number(opts.size);
     const cols = Math.floor(196 / size), rows = Math.floor(283 / size), per = cols * rows;
@@ -437,7 +432,7 @@
         // Mirror the position so each back lands behind its front after duplex printing.
         const br = opts.flip === 'short' ? rows - 1 - r : r;
         const bc = opts.flip === 'short' ? c : cols - 1 - c;
-        back += place(br, bc, `<div class="card back" style="background:${backColor(song.year)}"><div class="artist">${esc(song.artist)}</div><div class="year">${esc(song.year)}</div><div class="title">${esc(song.title)}</div></div>`);
+        back += place(br, bc, `<div class="card back"><div class="bar" style="background:${backColor(song.year)}"></div><div class="artist">${esc(song.artist)}</div><div class="year">${esc(song.year)}</div><div class="title">${esc(song.title)}</div></div>`);
       });
       out += `<div class="sheetbox"><div class="cap">Page ${p * 2 + 1} · QR side</div><div class="sheet">${grid(front)}</div></div>`;
       out += `<div class="sheetbox"><div class="cap">Page ${p * 2 + 2} · answer side</div><div class="sheet">${grid(back)}</div></div>`;
@@ -446,7 +441,7 @@
   }
 
   // ---------- options ----------
-  for (const k of ['frontText', 'size', 'flip', 'base']) {
+  for (const k of ['frontTop', 'frontBottom', 'size', 'flip', 'base']) {
     $(k).value = opts[k];
     $(k).addEventListener('input', () => { opts[k] = $(k).value; save(); scheduleSheets(); });
   }
