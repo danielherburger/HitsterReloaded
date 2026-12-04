@@ -67,6 +67,7 @@
     font-weight: 800; font-size: calc(var(--s) * .045); line-height: 1.1;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .front .label.top { bottom: auto; top: 14.5%; }
   .front .dot { display: none; }
   .back {
     font-family: var(--font); color: #0e0e12;
@@ -156,7 +157,7 @@
       <label><input type="radio" name="which" value="all"> <span>All cards <b id="nAll"></b></span></label>
     </div>
     <div class="opts">
-      <div><label for="frontText">Text on the QR side</label><input id="frontText" placeholder="z. B. Louis-Edition" maxlength="40"></div>
+      <div><label for="frontText">Text on the QR side (first word above the code, the rest below)</label><input id="frontText" placeholder="z. B. Hitster Reloaded" maxlength="40"></div>
       <div><label for="size">Card size</label>
         <select id="size"><option value="55">55 mm (15 per page)</option><option value="60">60 mm (12 per page)</option><option value="65">65 mm (12 per page)</option></select></div>
       <div><label for="flip">Duplex printing flips on</label>
@@ -414,6 +415,12 @@
   let sheetTimer = null;
   function scheduleSheets() { clearTimeout(sheetTimer); sheetTimer = setTimeout(renderSheets, 400); }
   function renderSheets() {
+    // Text on the QR side: first word above the QR code, the rest below it.
+    const words = (opts.frontText || '').trim().split(/\s+/).filter(Boolean);
+    const topText = words.length > 1 ? words[0] : '';
+    const bottomText = words.length > 1 ? words.slice(1).join(' ') : words.join(' ');
+    const frontLabels = (topText ? `<div class="label top">${esc(topText)}</div>` : '') +
+      (bottomText ? `<div class="label">${esc(bottomText)}</div>` : '');
     const list = toPrint();
     const size = Number(opts.size);
     const cols = Math.floor(196 / size), rows = Math.floor(283 / size), per = cols * rows;
@@ -426,7 +433,7 @@
       let front = '', back = '';
       list.slice(p * per, (p + 1) * per).forEach((song, i) => {
         const r = Math.floor(i / cols), c = i % cols;
-        front += place(r, c, `<div class="card front"><div class="dot"></div><div class="qr">${qrSvg(cardLink(song.id))}</div>${opts.frontText ? `<div class="label">${esc(opts.frontText)}</div>` : ''}</div>`);
+        front += place(r, c, `<div class="card front"><div class="dot"></div><div class="qr">${qrSvg(cardLink(song.id))}</div>${frontLabels}</div>`);
         // Mirror the position so each back lands behind its front after duplex printing.
         const br = opts.flip === 'short' ? rows - 1 - r : r;
         const bc = opts.flip === 'short' ? c : cols - 1 - c;
