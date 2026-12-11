@@ -147,12 +147,22 @@
     } catch (e) { err(e.message); }
   }
 
+  // Printed cards carry hand-checked years (Wikipedia), which often differ from Spotify's album date
+  // (remasters, compilations). songs.json holds the card data, keyed by Spotify track id; it wins when present.
+  let cardData = null;
+  async function cardFor(id) {
+    if (!cardData) {
+      try { cardData = await (await fetch('songs.json', { cache: 'no-cache' })).json(); } catch (e) { cardData = {}; }
+    }
+    return cardData[id] || null;
+  }
+
   async function reveal() {
     try {
-      const t = await SP.api('/tracks/' + currentId);
-      $('rYear').textContent = (t.album && t.album.release_date || '').slice(0, 4);
-      $('rTitle').textContent = t.name;
-      $('rArtist').textContent = t.artists.map((a) => a.name).join(', ');
+      const [t, card] = await Promise.all([SP.api('/tracks/' + currentId), cardFor(currentId)]);
+      $('rYear').textContent = (card && card.year) || (t.album && t.album.release_date || '').slice(0, 4);
+      $('rTitle').textContent = (card && card.title) || t.name;
+      $('rArtist').textContent = (card && card.artist) || t.artists.map((a) => a.name).join(', ');
       $('revealBox').classList.remove('hidden');
       $('revealBtn').classList.add('hidden');
       $('playMsg').textContent = '';
