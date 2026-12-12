@@ -35,7 +35,7 @@
       <p class="tag" data-tagline></p>
     </div>
     <div class="record" aria-hidden="true"></div>
-    <p class="muted">Karte scannen, der Song läuft auf Spotify, und niemand sieht, welcher es ist. Jahr raten und die Karte an die richtige Stelle der Zeitleiste legen.</p>
+    <p class="muted">Karte scannen, der Song läuft auf Spotify, und niemand sieht, welcher es ist. Interpret und Titel raten – wer auch das Jahr genau weiß, löst ein Battle aus.</p>
     <button class="big" id="loginBtn">Mit Spotify anmelden</button>
     <p class="muted small center">Du brauchst Spotify Premium und die Spotify-App auf diesem Handy.</p>
   </section>
@@ -57,11 +57,11 @@
   <!-- Playing -->
   <section id="vPlay" class="hidden stack">
     <div class="record spin" id="rec" aria-hidden="true"></div>
-    <p class="status" id="playMsg">Welches Jahr?</p>
+    <p class="status" id="playMsg">Interpret, Titel, Jahr?</p>
     <div class="reveal hidden" id="revealBox">
+      <div class="artist" id="rArtist"></div>
       <div class="year" id="rYear"></div>
       <div class="title" id="rTitle"></div>
-      <div class="artist" id="rArtist"></div>
     </div>
     <div class="controls">
       <button class="secondary small" id="pauseBtn">Pause</button>
@@ -130,7 +130,7 @@
       err(e.status === 403 ? 'Spotify hat das Abspielen abgelehnt (Premium nötig, oder dein Konto steht nicht in der Nutzerliste der App).' : e.message);
       return;
     }
-    $('playMsg').textContent = 'Welches Jahr?';
+    $('playMsg').textContent = 'Interpret, Titel, Jahr?';
   }
 
   async function togglePause() {
